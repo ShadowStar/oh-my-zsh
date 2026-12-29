@@ -100,7 +100,7 @@ function sortconip() {
     LANG= ss -ntu | awk 'NR > 1 {print $6}'
   else
     LANG= netstat -ntu | awk 'NR > 2 {print $5}'
-  fi | cut -d: -f1 | sort | uniq -c | sort -n
+  fi | sed 's/:[^:]*$//' | sort | uniq -c | sort -n
 }
 
 # top20 of Find the number of requests on the given ports (default 80 and 443)
@@ -113,7 +113,7 @@ function req20() {
   else
     LANG= netstat -tn
   fi | awk -v ports="${(j:|:)ports}" '$4 ~ ":("ports")$" {print $5}' \
-    | awk -F: '{print $1}' | sort | uniq -c | sort -nr | head -n 20
+    | sed 's/:[^:]*$//' | sort | uniq -c | sort -nr | head -n 20
 }
 
 # top20 of Using tcpdump to view access to the given ports (default 80 and 443)
@@ -136,18 +136,19 @@ function timewait20() {
 # top20 of Find SYN connection
 function syn20() {
   if (( $+commands[ss] )); then
-    LANG= ss -an
+    LANG= ss -an | awk '/SYN/ {print $6}'
   else
-    LANG= netstat -an
-  fi | awk '/SYN/ {print $5}' | awk -F: '{print $1}' | sort | uniq -c | sort -nr | head -n20
+    LANG= netstat -an | awk '/SYN/ {print $5}'
+  fi | sed 's/:[^:]*$//' | sort | uniq -c | sort -nr | head -n20
 }
 
 # Printing process according to the port number
 function port_pro() {
+  (( ! $# )) || _systemadmin_validate_ports "$1" || return
   if (( $+commands[ss] )); then
-    LANG= ss -ntlp | awk "NR > 1 && /:${1:-}/ {print \$6}" | sed 's/.*pid=\([^,]*\).*/\1/'
+    LANG= ss -ntlp | awk -v port="${1:-.*}" 'NR > 1 && $4 ~ ":"port"$" {print $6}' | sed 's/.*pid=\([^,]*\).*/\1/'
   else
-    LANG= netstat -ntlp | awk "NR > 2 && /:${1:-}/ {print \$7}" | cut -d/ -f1
+    LANG= netstat -ntlp | awk -v port="${1:-.*}" 'NR > 2 && $4 ~ ":"port"$" {print $7}' | cut -d/ -f1
   fi
 }
 

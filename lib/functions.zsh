@@ -56,8 +56,10 @@ function takeurl() {
   curl -L "$1" > "$data"
   tar xf "$data"
   thedir="$(tar tf "$data" | head -n 1)"
+  # The first entry may be a file, e.g. `package/package.json` in npm tarballs
+  thedir="${${thedir#./}%%/*}"
   rm "$data"
-  cd "$thedir"
+  cd "${thedir:-.}"
 }
 
 function takezip() {
@@ -71,7 +73,7 @@ function takezip() {
 }
 
 function takegit() {
-  git clone "$1"
+  git clone "$1" || return
   cd "$(basename ${${1%/}%.git})"
 }
 
@@ -80,7 +82,7 @@ function take() {
     takeurl "$1"
   elif [[ $1 =~ ^(https?|ftp).*\.(zip)$ ]]; then
     takezip "$1"
-  elif [[ $1 =~ ^([A-Za-z0-9]\+@|https?|git|ssh|ftps?|rsync).*\.git/?$ ]]; then
+  elif [[ $1 =~ ^([A-Za-z0-9._-]\+@|https?|git|ssh|ftps?|rsync).*\.git/?$ ]]; then
     takegit "$1"
   else
     takedir "$@"
